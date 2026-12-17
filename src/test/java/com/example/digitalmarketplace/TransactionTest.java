@@ -23,23 +23,23 @@ class TransactionTest extends IntegrationTest {
     @Autowired PurchaseService purchases;
 
     @Test
-    void failedAccessGrantRollsBackPurchase() {
+    void failedOutboxInsertRollsBackPurchase() {
         PurchaseRequest request = newOrder();
-        // Only this customer's grant fails. The purchase insert must roll back with it.
+        // Only this customer's outbox insertion fails. The purchase insert must roll back with it.
         jdbc.execute("""
-                ALTER TABLE product_accesses ADD CONSTRAINT reject_test_grant
+                ALTER TABLE event_outbox ADD CONSTRAINT reject_test_event
                 CHECK (customer_id <> %d) NOT VALID
                 """.formatted(request.customerId()));
         try {
             assertThatThrownBy(() -> purchases.buy(request))
                     .isInstanceOf(DataIntegrityViolationException.class)
-                    .hasStackTraceContaining("reject_test_grant");
+                    .hasStackTraceContaining("reject_test_event");
             assertThat(purchaseCount(request)).isZero();
             assertThat(jdbc.queryForObject(
-                    "SELECT count(*) FROM product_accesses WHERE customer_id = ? AND product_id = ?",
+                    "SELECT count(*) FROM event_outbox WHERE customer_id = ? AND product_id = ?",
                     Long.class, request.customerId(), request.productId())).isZero();
         } finally {
-            jdbc.execute("ALTER TABLE product_accesses DROP CONSTRAINT reject_test_grant");
+            jdbc.execute("ALTER TABLE event_outbox DROP CONSTRAINT reject_test_event");
         }
         purchases.buy(request);
         assertThat(purchaseCount(request)).isOne();
