@@ -1,15 +1,15 @@
 # Digital Marketplace · Маркетплейс цифровых товаров
 
-Вариант № 17 · Лабораторная работа № 2 · Ветка `lab-02`
+Вариант № 17 · Лабораторная работа № 3 · Ветка `lab-03`
 
-Цель — хранить данные в PostgreSQL и обеспечить согласованность покупки транзакциями.
+Цель — ускорить повторное чтение через Redis и согласовать кэш с транзакциями.
 
-[ЛР 1](docs/lab-01.md) · [ЛР 2](docs/lab-02.md) · [Postman](postman/digital-marketplace.postman_collection.json) · [Swagger UI](http://localhost:8080/swagger-ui/index.html) · [OpenAPI](http://localhost:8080/v3/api-docs)
+[ЛР 1](docs/lab-01.md) · [ЛР 2](docs/lab-02.md) · [ЛР 3](docs/lab-03.md) · [Postman](postman/digital-marketplace.postman_collection.json) · [Swagger UI](http://localhost:8080/swagger-ui/index.html) · [OpenAPI](http://localhost:8080/v3/api-docs)
 
 ## Быстрый старт
 
 Нужен JDK 21. Проверьте `java -version` и JAVA_HOME. Maven 3.9.12 загрузит Wrapper. В Windows PowerShell заменяйте `./mvnw` на `.\mvnw.cmd`.
-Нужен Docker с Compose v2. При первом запуске скопируйте `.env.example` в `.env` и задайте собственный POSTGRES_PASSWORD. Файл читают и Compose, и приложение. Для каждой ЛР используйте отдельное имя проекта Compose в .env (например, COMPOSE_PROJECT_NAME=marketplace2) или обновляйтесь по порядку. Перед переключением версии остановите сервисы командой `docker compose down`. Данные остаются в томах.
+Нужен Docker с Compose v2. При первом запуске скопируйте `.env.example` в `.env` и задайте собственный POSTGRES_PASSWORD. Файл читают и Compose, и приложение. Для каждой ЛР используйте отдельное имя проекта Compose в .env (например, COMPOSE_PROJECT_NAME=marketplace3) или обновляйтесь по порядку. Перед переключением версии остановите сервисы командой `docker compose down`. Данные остаются в томах.
 
 ```sh
 docker compose up -d --wait
@@ -22,7 +22,7 @@ docker compose up -d --wait
 
 ## Устройство приложения
 
-Java 21, Spring Boot 3.5, Spring MVC, Jakarta Validation, springdoc OpenAPI, Spring Data JPA, Hibernate, Flyway, PostgreSQL. В контроллерах проверяются DTO и параметры. Сервисы принимают решения, репозитории работают с данными. Ошибки обрабатывает `ApiExceptionHandler`. Все зависимости передаются через конструкторы.
+Java 21, Spring Boot 3.5, Spring MVC, Jakarta Validation, springdoc OpenAPI, Spring Data JPA, Hibernate, Flyway, PostgreSQL, Spring Cache и Redis. В контроллерах проверяются DTO и параметры. Сервисы принимают решения, репозитории работают с данными. Ошибки обрабатывает `ApiExceptionHandler`. Все зависимости передаются через конструкторы.
 
 - Каталог хранит карточку `DigitalProduct` с ценой BigDecimal и версией, а также файлы `ProductFile`. Публичны только метаданные. Демонстрационные URL на example.org условны.
 - Покупатель `Customer` регистрируется с уникальным email. `Purchase` фиксирует текущую цену и время в UTC. Оплата имитируется статусом COMPLETED. Повторная покупка и удаление купленного товара дают 409.
@@ -70,6 +70,6 @@ curl "$api/customers/1/access/1/files"
 
 ## Проверка
 
-Локально на JDK 21 команда Maven Wrapper `clean verify` собрала JAR. Пройдено тестов — 10, без пропусков. JUnit 5 и MockMvc проверяют HTTP-контракты, ошибки и Swagger. StartupTest поднимает приложение на случайном порту и читает каталог по HTTP. На PostgreSQL 16 проверены откат при ошибке выдачи доступа, ограничения уникальности и покупка из четырёх потоков. Локальные тесты использовали отдельный сервер PostgreSQL без Docker. В CI база запускается через Compose.
+Локально на JDK 21 команда Maven Wrapper `clean verify` собрала JAR. Пройдено тестов — 14, без пропусков. JUnit 5 и MockMvc проверяют HTTP-контракты, ошибки и Swagger. StartupTest поднимает приложение на случайном порту и читает каталог по HTTP. Проверены TTL, чтение из Redis, инвалидация и сохранение значения после отката на PostgreSQL 16 и Redis 5. Сбой Redis смоделирован с Mockito.
 
 Ветки student-1 и student-2 обозначают разделение модулей. В работе использован один аккаунт GitHub.
