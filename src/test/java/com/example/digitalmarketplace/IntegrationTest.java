@@ -8,6 +8,9 @@ import java.util.UUID;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
+@org.springframework.kafka.test.context.EmbeddedKafka(partitions = 1, kraft = true,
+        topics = {"product-purchased", "access-granted"},
+        bootstrapServersProperty = "spring.kafka.bootstrap-servers")
 abstract class IntegrationTest {
     static final String SCHEMA = "test_" + UUID.randomUUID().toString().replace("-", "");
 
