@@ -3,6 +3,8 @@ package com.example.digitalmarketplace.service;
 import com.example.digitalmarketplace.dto.request.*;
 import com.example.digitalmarketplace.dto.response.*;
 import com.example.digitalmarketplace.entity.*;
+import com.example.digitalmarketplace.event.EventOutbox;
+import com.example.digitalmarketplace.event.MarketplaceEvent.Type;
 import com.example.digitalmarketplace.exception.ApiException;
 import com.example.digitalmarketplace.repository.*;
 import org.springframework.http.HttpStatus;
@@ -16,13 +18,16 @@ import java.util.Locale;
 @Service
 @Transactional(readOnly = true)
 public class PurchaseService {
+    private final EventOutbox outbox;
     private final CatalogService catalog;
     private final CustomerRepository customers;
     private final PurchaseRepository purchases;
     private final ProductAccessRepository accesses;
 
     public PurchaseService(CatalogService catalog, CustomerRepository customers,
-                           PurchaseRepository purchases, ProductAccessRepository accesses) {
+                           PurchaseRepository purchases, ProductAccessRepository accesses,
+                           EventOutbox outbox) {
+        this.outbox = outbox;
         this.catalog = catalog;
         this.customers = customers;
         this.purchases = purchases;
@@ -52,6 +57,7 @@ public class PurchaseService {
         }
         Purchase purchase = purchases.save(new Purchase(customer, product));
         accesses.save(new ProductAccess(purchase));
+        outbox.enqueue(purchase, Type.ProductPurchased);
         return PurchaseResponse.from(purchase);
     }
 
