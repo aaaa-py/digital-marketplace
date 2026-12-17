@@ -9,6 +9,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,9 +20,11 @@ public class GrantService {
     private final ProductAccessRepository accesses;
     private final EventOutbox outbox;
     private final JdbcTemplate jdbc;
+    private final ApplicationEventPublisher notifications;
 
     public GrantService(PurchaseRepository purchases, ProductAccessRepository accesses,
-                        EventOutbox outbox, JdbcTemplate jdbc) {
+                        EventOutbox outbox, JdbcTemplate jdbc, ApplicationEventPublisher notifications) {
+        this.notifications = notifications;
         this.purchases = purchases;
         this.accesses = accesses;
         this.outbox = outbox;
@@ -43,6 +46,7 @@ public class GrantService {
         }
         accesses.save(new ProductAccess(purchase));
         outbox.enqueue(purchase, MarketplaceEvent.Type.AccessGranted);
+        notifications.publishEvent(event);
         log.info("Processed purchase event {}", event.eventId());
     }
 
@@ -52,6 +56,9 @@ public class GrantService {
                 INSERT INTO catalog_grants (purchase_id, product_id, event_id)
                 VALUES (?, ?, ?) ON CONFLICT DO NOTHING
                 """, event.purchaseId(), event.productId(), event.eventId());
+        if (inserted == 1) {
+            notifications.publishEvent(event);
+        }
         log.info("Processed access event {}, new sales: {}", event.eventId(), inserted);
     }
 }
