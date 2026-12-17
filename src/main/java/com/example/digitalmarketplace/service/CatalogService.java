@@ -5,6 +5,7 @@ import com.example.digitalmarketplace.dto.response.*;
 import com.example.digitalmarketplace.entity.*;
 import com.example.digitalmarketplace.exception.ApiException;
 import com.example.digitalmarketplace.repository.ProductRepository;
+import com.example.digitalmarketplace.repository.PurchaseRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import java.util.List;
@@ -13,7 +14,10 @@ import java.util.List;
 public class CatalogService {
     private final ProductRepository products;
 
-    public CatalogService(ProductRepository products) {
+    private final PurchaseRepository purchases;
+
+    public CatalogService(ProductRepository products, PurchaseRepository purchases) {
+        this.purchases = purchases;
         this.products = products;
     }
 
@@ -46,7 +50,11 @@ public class CatalogService {
     }
 
     public synchronized void delete(Long id) {
-        products.delete(require(id));
+        DigitalProduct product = require(id);
+        if (purchases.existsByProductId(id)) {
+            throw new ApiException(HttpStatus.CONFLICT, "Cannot delete a purchased product");
+        }
+        products.delete(product);
     }
 
     public synchronized FileMetadata addFile(Long id, FileRequest request) {
