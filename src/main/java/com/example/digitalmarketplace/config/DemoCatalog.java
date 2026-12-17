@@ -11,8 +11,11 @@ import java.math.BigDecimal;
 @ConditionalOnProperty(name = "marketplace.demo", havingValue = "true", matchIfMissing = true)
 public class DemoCatalog {
     @Bean
-    ApplicationRunner catalogData(CatalogService catalog) {
+    ApplicationRunner catalogData(CatalogService catalog, com.example.digitalmarketplace.repository.ProductRepository products) {
         return args -> {
+            if (products.count() != 0) {
+                return;
+            }
             var book = catalog.create(new ProductRequest("Java Workshop", "Exercises with solutions",
                     "Books", new BigDecimal("499.00"), "1.0"));
             catalog.addFile(book.id(), new FileRequest("workshop.pdf", "application/pdf",
