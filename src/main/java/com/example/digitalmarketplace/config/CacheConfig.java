@@ -34,6 +34,7 @@ public class CacheConfig implements CachingConfigurer {
                 .withInitialCacheConfigurations(Map.of(
                         "product", typed(base, json, types.constructType(ProductResponse.class)),
                         "catalog", typed(base, json, types.constructCollectionType(List.class, ProductResponse.class)),
+                        "access", typed(base, json, types.constructCollectionType(List.class, AccessResponse.class)),
                         "files", typed(base, json, types.constructCollectionType(List.class, FileMetadata.class))))
                 .disableCreateOnMissingCache()
                 .transactionAware()

@@ -7,6 +7,8 @@ import com.example.digitalmarketplace.exception.ApiException;
 import com.example.digitalmarketplace.repository.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Locale;
@@ -41,6 +43,7 @@ public class PurchaseService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = "access", key = "#request.customerId()")
     public PurchaseResponse buy(PurchaseRequest request) {
         Customer customer = requireCustomer(request.customerId());
         DigitalProduct product = catalog.lockProduct(request.productId());
@@ -63,6 +66,7 @@ public class PurchaseService {
                 .map(PurchaseResponse::from).toList();
     }
 
+    @Cacheable(cacheNames = "access", key = "#customerId")
     public List<AccessResponse> access(Long customerId) {
         requireCustomer(customerId);
         return accesses.findByCustomerIdOrderByIdDesc(customerId).stream()

@@ -70,6 +70,6 @@ curl "$api/customers/1/access/1/files"
 
 ## Проверка
 
-Локально на JDK 21 команда Maven Wrapper `clean verify` собрала JAR. Пройдено тестов — 14, без пропусков. JUnit 5 и MockMvc проверяют HTTP-контракты, ошибки и Swagger. StartupTest поднимает приложение на случайном порту и читает каталог по HTTP. Проверены TTL, чтение из Redis, инвалидация и сохранение значения после отката на PostgreSQL 16 и Redis 5. Сбой Redis смоделирован с Mockito.
+Локально на JDK 21 команда Maven Wrapper `clean verify` собрала JAR. Пройдено тестов — 16, без пропусков. JUnit 5 и MockMvc проверяют HTTP-контракты, ошибки и Swagger. StartupTest поднимает приложение на случайном порту и читает каталог по HTTP. Использованы PostgreSQL 16 и Redis 5. Проверены откат, TTL, инвалидация и запрет скачивания при ложном праве в кэше. Сбой Redis смоделирован с Mockito.
 
 Ветки student-1 и student-2 обозначают разделение модулей. В работе использован один аккаунт GitHub.
