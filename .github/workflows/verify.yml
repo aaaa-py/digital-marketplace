@@ -17,4 +17,10 @@ jobs:
           java-version: '21'
           distribution: temurin
           cache: maven
+      - name: Start isolated test services
+        run: |
+          echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
+      - run: docker compose up -d --wait postgres
+        env:
+          POSTGRES_PASSWORD: ${{ env.POSTGRES_PASSWORD }}
       - run: ./mvnw -B -ntp clean verify

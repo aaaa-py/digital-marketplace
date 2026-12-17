@@ -4,71 +4,82 @@ import com.example.digitalmarketplace.dto.request.*;
 import com.example.digitalmarketplace.dto.response.*;
 import com.example.digitalmarketplace.entity.*;
 import com.example.digitalmarketplace.exception.ApiException;
-import com.example.digitalmarketplace.repository.ProductRepository;
-import com.example.digitalmarketplace.repository.PurchaseRepository;
+import com.example.digitalmarketplace.repository.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 @Service
+@Transactional(readOnly = true)
 public class CatalogService {
     private final ProductRepository products;
-
+    private final ProductFileRepository productFiles;
     private final PurchaseRepository purchases;
 
-    public CatalogService(ProductRepository products, PurchaseRepository purchases) {
-        this.purchases = purchases;
+    public CatalogService(ProductRepository products, ProductFileRepository productFiles,
+                          PurchaseRepository purchases) {
         this.products = products;
+        this.productFiles = productFiles;
+        this.purchases = purchases;
     }
 
-    public synchronized DigitalProduct require(Long id) {
-        return products.findById(id)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Product not found"));
+    public DigitalProduct require(Long id) {
+        return products.findById(id).orElseThrow(this::missing);
     }
 
-    public synchronized ProductResponse get(Long id) {
+    @Transactional
+    public DigitalProduct lockProduct(Long id) {
+        return products.lockById(id).orElseThrow(this::missing);
+    }
+
+    private ApiException missing() {
+        return new ApiException(HttpStatus.NOT_FOUND, "Product not found");
+    }
+
+    public ProductResponse get(Long id) {
         return ProductResponse.from(require(id));
     }
 
-    public synchronized List<ProductResponse> list() {
+    public List<ProductResponse> list() {
         return products.findAllByOrderById().stream().map(ProductResponse::from).toList();
     }
 
-    public synchronized ProductResponse create(ProductRequest request) {
-        return save(null, request);
-    }
-
-    public synchronized ProductResponse update(Long id, ProductRequest request) {
-        require(id);
-        return save(id, request);
-    }
-
-    private ProductResponse save(Long id, ProductRequest request) {
-        var product = new DigitalProduct(id, request.name(), request.description(),
+    @Transactional
+    public ProductResponse create(ProductRequest request) {
+        var product = new DigitalProduct(request.name(), request.description(),
                 request.category(), request.price(), request.version());
         return ProductResponse.from(products.save(product));
     }
 
-    public synchronized void delete(Long id) {
-        DigitalProduct product = require(id);
+    @Transactional
+    public ProductResponse update(Long id, ProductRequest request) {
+        DigitalProduct product = lockProduct(id);
+        product.update(request.name(), request.description(), request.category(), request.price(), request.version());
+        return ProductResponse.from(product);
+    }
+
+    @Transactional
+    public void delete(Long id) {
+        DigitalProduct product = lockProduct(id);
         if (purchases.existsByProductId(id)) {
             throw new ApiException(HttpStatus.CONFLICT, "Cannot delete a purchased product");
         }
         products.delete(product);
     }
 
-    public synchronized FileMetadata addFile(Long id, FileRequest request) {
-        require(id);
-        var file = new ProductFile(null, id, request.fileName(), request.fileType(), request.fileUrl());
-        return FileMetadata.from(products.saveFile(file));
+    @Transactional
+    public FileMetadata addFile(Long id, FileRequest request) {
+        var file = new ProductFile(lockProduct(id), request.fileName(), request.fileType(), request.fileUrl());
+        return FileMetadata.from(productFiles.save(file));
     }
 
-    public synchronized List<ProductFile> requireFiles(Long id) {
+    public List<ProductFile> requireFiles(Long id) {
         require(id);
-        return products.findFiles(id);
+        return productFiles.findByProductIdOrderById(id);
     }
 
-    public synchronized List<FileMetadata> files(Long id) {
+    public List<FileMetadata> files(Long id) {
         return requireFiles(id).stream().map(FileMetadata::from).toList();
     }
 }

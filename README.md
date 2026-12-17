@@ -1,15 +1,19 @@
 # Digital Marketplace · Маркетплейс цифровых товаров
 
-Вариант № 17 · Лабораторная работа № 1 · Ветка `lab-01`
+Вариант № 17 · Лабораторная работа № 2 · Ветка `lab-02`
 
-Цель — освоить REST, DTO и разделение ответственности в Spring Boot.
+Цель — хранить данные в PostgreSQL и обеспечить согласованность покупки транзакциями.
 
-[ЛР 1](docs/lab-01.md) · [Postman](postman/digital-marketplace.postman_collection.json) · [Swagger UI](http://localhost:8080/swagger-ui/index.html) · [OpenAPI](http://localhost:8080/v3/api-docs)
+[ЛР 1](docs/lab-01.md) · [ЛР 2](docs/lab-02.md) · [Postman](postman/digital-marketplace.postman_collection.json) · [Swagger UI](http://localhost:8080/swagger-ui/index.html) · [OpenAPI](http://localhost:8080/v3/api-docs)
 
 ## Быстрый старт
 
 Нужен JDK 21. Проверьте `java -version` и JAVA_HOME. Maven 3.9.12 загрузит Wrapper. В Windows PowerShell заменяйте `./mvnw` на `.\mvnw.cmd`.
-Хранилище находится в памяти одного процесса. При перезапуске исходные примеры восстанавливаются.
+Нужен Docker с Compose v2. При первом запуске скопируйте `.env.example` в `.env` и задайте собственный POSTGRES_PASSWORD. Файл читают и Compose, и приложение. Для каждой ЛР используйте отдельное имя проекта Compose в .env (например, COMPOSE_PROJECT_NAME=marketplace2) или обновляйтесь по порядку. Перед переключением версии остановите сервисы командой `docker compose down`. Данные остаются в томах.
+
+```sh
+docker compose up -d --wait
+```
 
 ```sh
 ./mvnw clean verify
@@ -18,7 +22,7 @@
 
 ## Устройство приложения
 
-Java 21, Spring Boot 3.5, Spring MVC, Jakarta Validation, springdoc OpenAPI. В контроллерах проверяются DTO и параметры. Сервисы принимают решения, репозитории работают с данными. Ошибки обрабатывает `ApiExceptionHandler`. Все зависимости передаются через конструкторы.
+Java 21, Spring Boot 3.5, Spring MVC, Jakarta Validation, springdoc OpenAPI, Spring Data JPA, Hibernate, Flyway, PostgreSQL. В контроллерах проверяются DTO и параметры. Сервисы принимают решения, репозитории работают с данными. Ошибки обрабатывает `ApiExceptionHandler`. Все зависимости передаются через конструкторы.
 
 - Каталог хранит карточку `DigitalProduct` с ценой BigDecimal и версией, а также файлы `ProductFile`. Публичны только метаданные. Демонстрационные URL на example.org условны.
 - Покупатель `Customer` регистрируется с уникальным email. `Purchase` фиксирует текущую цену и время в UTC. Оплата имитируется статусом COMPLETED. Повторная покупка и удаление купленного товара дают 409.
@@ -66,6 +70,6 @@ curl "$api/customers/1/access/1/files"
 
 ## Проверка
 
-Локально на JDK 21 команда Maven Wrapper `clean verify` собрала JAR. Пройдено тестов — 8, без пропусков. JUnit 5 и MockMvc проверяют HTTP-контракты, ошибки и Swagger. StartupTest поднимает приложение на случайном порту и читает каталог по HTTP. Проверены конкурирующие покупки, снимок цены, запрет чужого доступа и удаления.
+Локально на JDK 21 команда Maven Wrapper `clean verify` собрала JAR. Пройдено тестов — 8, без пропусков. JUnit 5 и MockMvc проверяют HTTP-контракты, ошибки и Swagger. StartupTest поднимает приложение на случайном порту и читает каталог по HTTP. Миграция каталога и уникальность имени файла проверены в PostgreSQL 16. На этом промежуточном шаге покупатели и чеки остаются в памяти.
 
 Ветки student-1 и student-2 обозначают разделение модулей. В работе использован один аккаунт GitHub.

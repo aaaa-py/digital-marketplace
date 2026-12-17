@@ -10,6 +10,11 @@ import java.util.stream.Collectors;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
+    @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
+    ProblemDetail constraintConflict() {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "Duplicate or referenced record");
+    }
+
     @ExceptionHandler(ApiException.class)
     ProblemDetail businessError(ApiException exception) {
         return ProblemDetail.forStatusAndDetail(exception.status(), exception.getMessage());
