@@ -9,10 +9,11 @@ import java.util.UUID;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
 abstract class IntegrationTest {
-    private static final String SCHEMA = "test_" + UUID.randomUUID().toString().replace("-", "");
+    static final String SCHEMA = "test_" + UUID.randomUUID().toString().replace("-", "");
 
     @DynamicPropertySource
     static void isolateDatabase(DynamicPropertyRegistry registry) {
+        registry.add("marketplace.cache-prefix", () -> SCHEMA);
         registry.add("spring.flyway.default-schema", () -> SCHEMA);
         registry.add("spring.datasource.hikari.schema", () -> SCHEMA);
         registry.add("spring.jpa.properties.hibernate.default_schema", () -> SCHEMA);

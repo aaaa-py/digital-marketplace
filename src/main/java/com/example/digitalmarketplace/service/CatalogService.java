@@ -7,6 +7,7 @@ import com.example.digitalmarketplace.exception.ApiException;
 import com.example.digitalmarketplace.repository.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.cache.annotation.*;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
@@ -37,15 +38,18 @@ public class CatalogService {
         return new ApiException(HttpStatus.NOT_FOUND, "Product not found");
     }
 
+    @Cacheable(cacheNames = "product", key = "#id")
     public ProductResponse get(Long id) {
         return ProductResponse.from(require(id));
     }
 
+    @Cacheable(cacheNames = "catalog", key = "'all'")
     public List<ProductResponse> list() {
         return products.findAllByOrderById().stream().map(ProductResponse::from).toList();
     }
 
     @Transactional
+    @CacheEvict(cacheNames = "catalog", key = "'all'")
     public ProductResponse create(ProductRequest request) {
         var product = new DigitalProduct(request.name(), request.description(),
                 request.category(), request.price(), request.version());
@@ -53,6 +57,8 @@ public class CatalogService {
     }
 
     @Transactional
+    @CachePut(cacheNames = "product", key = "#id")
+    @CacheEvict(cacheNames = "catalog", key = "'all'")
     public ProductResponse update(Long id, ProductRequest request) {
         DigitalProduct product = lockProduct(id);
         product.update(request.name(), request.description(), request.category(), request.price(), request.version());
@@ -60,6 +66,10 @@ public class CatalogService {
     }
 
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(cacheNames = {"product", "files"}, key = "#id"),
+            @CacheEvict(cacheNames = "catalog", key = "'all'")
+    })
     public void delete(Long id) {
         DigitalProduct product = lockProduct(id);
         if (purchases.existsByProductId(id)) {
@@ -69,6 +79,7 @@ public class CatalogService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = "files", key = "#id")
     public FileMetadata addFile(Long id, FileRequest request) {
         var file = new ProductFile(lockProduct(id), request.fileName(), request.fileType(), request.fileUrl());
         return FileMetadata.from(productFiles.save(file));
@@ -79,6 +90,7 @@ public class CatalogService {
         return productFiles.findByProductIdOrderById(id);
     }
 
+    @Cacheable(cacheNames = "files", key = "#id")
     public List<FileMetadata> files(Long id) {
         return requireFiles(id).stream().map(FileMetadata::from).toList();
     }
