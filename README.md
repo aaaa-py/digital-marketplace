@@ -1,15 +1,15 @@
 # Digital Marketplace · Маркетплейс цифровых товаров
 
-Вариант № 17 · Лабораторная работа № 4 · Ветка `lab-04`
+Вариант № 17 · Лабораторная работа № 5 · Ветка `lab-05`
 
-Цель — организовать надёжную доставку событий между модулями через Kafka.
+Цель — соединить поток уведомлений на Reactor с существующей системой покупок.
 
-[ЛР 1](docs/lab-01.md) · [ЛР 2](docs/lab-02.md) · [ЛР 3](docs/lab-03.md) · [ЛР 4](docs/lab-04.md) · [Postman](postman/digital-marketplace.postman_collection.json) · [Swagger UI](http://localhost:8080/swagger-ui/index.html) · [OpenAPI](http://localhost:8080/v3/api-docs)
+[ЛР 1](docs/lab-01.md) · [ЛР 2](docs/lab-02.md) · [ЛР 3](docs/lab-03.md) · [ЛР 4](docs/lab-04.md) · [ЛР 5](docs/lab-05.md) · [Postman](postman/digital-marketplace.postman_collection.json) · [Swagger UI](http://localhost:8080/swagger-ui/index.html) · [OpenAPI](http://localhost:8080/v3/api-docs)
 
 ## Быстрый старт
 
 Нужен JDK 21. Проверьте `java -version` и JAVA_HOME. Maven 3.9.12 загрузит Wrapper. В Windows PowerShell заменяйте `./mvnw` на `.\mvnw.cmd`.
-Нужен Docker с Compose v2. При первом запуске скопируйте `.env.example` в `.env` и задайте собственный POSTGRES_PASSWORD. Файл читают и Compose, и приложение. Для каждой ЛР используйте отдельное имя проекта Compose в .env (например, COMPOSE_PROJECT_NAME=marketplace4) или обновляйтесь по порядку. Перед переключением версии остановите сервисы командой `docker compose down`. Данные остаются в томах.
+Нужен Docker с Compose v2. При первом запуске скопируйте `.env.example` в `.env` и задайте собственный POSTGRES_PASSWORD. Файл читают и Compose, и приложение. Для каждой ЛР используйте отдельное имя проекта Compose в .env (например, COMPOSE_PROJECT_NAME=marketplace5) или обновляйтесь по порядку. Перед переключением версии остановите сервисы командой `docker compose down`. Данные остаются в томах.
 
 ```sh
 docker compose up -d --wait
@@ -22,7 +22,7 @@ docker compose up -d --wait
 
 ## Устройство приложения
 
-Java 21, Spring Boot 3.5, Spring MVC, Jakarta Validation, springdoc OpenAPI, Spring Data JPA, Hibernate, Flyway, PostgreSQL, Spring Cache и Redis, Spring Kafka. В контроллерах проверяются DTO и параметры. Сервисы принимают решения, репозитории работают с данными. Ошибки обрабатывает `ApiExceptionHandler`. Все зависимости передаются через конструкторы.
+Java 21, Spring Boot 3.5, Spring MVC, Jakarta Validation, springdoc OpenAPI, Spring Data JPA, Hibernate, Flyway, PostgreSQL, Spring Cache и Redis, Spring Kafka, Spring WebFlux и Project Reactor. В контроллерах проверяются DTO и параметры. Сервисы принимают решения, репозитории работают с данными. Ошибки обрабатывает `ApiExceptionHandler`. Все зависимости передаются через конструкторы.
 
 - Каталог хранит карточку `DigitalProduct` с ценой BigDecimal и версией, а также файлы `ProductFile`. Публичны только метаданные. Демонстрационные URL на example.org условны.
 - Покупатель `Customer` регистрируется с уникальным email. `Purchase` фиксирует текущую цену и время в UTC. Оплата имитируется статусом COMPLETED. Повторная покупка и удаление купленного товара дают 409.
@@ -46,7 +46,8 @@ Java 21, Spring Boot 3.5, Spring MVC, Jakarta Validation, springdoc OpenAPI, Spr
 | GET | /api/customers/{id}/purchases | 200, история |
 | GET | /api/customers/{id}/access | 200, права доступа |
 | GET | /api/customers/{customerId}/access/{productId}/files | 200, ссылки после проверки права |
-
+| GET | /api/reactive/products | 200, каталог |
+| GET | /api/reactive/products/{id} | 200, товар |
 
 Ошибки валидации и неизвестные поля дают 400, отсутствующие объекты — 404. Подробности в поле detail.
 
@@ -70,6 +71,6 @@ curl "$api/customers/1/access/1/files"
 
 ## Проверка
 
-Локально на JDK 21 команда Maven Wrapper `clean verify` собрала JAR. Пройдено тестов — 18, без пропусков. JUnit 5 и MockMvc проверяют HTTP-контракты, ошибки и Swagger. StartupTest поднимает приложение на случайном порту и читает каталог по HTTP. На PostgreSQL 16, Redis 5 и тестовом брокере Kafka KRaft проверены откат, публикация, выдача прав и повторная доставка обоих событий. На запущенном JAR через Node.js выполнено 27 HTTP-запросов и 52 проверки из коллекции Postman. Количество зависит от числа опросов прав.
+Локально на JDK 21 команда Maven Wrapper `clean verify` собрала JAR. Пройдено тестов — 20, без пропусков. JUnit 5 и MockMvc проверяют HTTP-контракты, ошибки и Swagger. StartupTest поднимает приложение на случайном порту и читает каталог по HTTP. На PostgreSQL 16, Redis 5 и Kafka KRaft проверены прежние сценарии. StepVerifier и WebClient проверили Mono, Flux и HTTP 404. На этом шаге добавлен реактивный каталог.
 
 Ветки student-1 и student-2 обозначают разделение модулей. В работе использован один аккаунт GitHub.
