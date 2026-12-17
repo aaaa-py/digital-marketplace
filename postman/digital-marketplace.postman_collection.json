@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "Маркетплейс цифровых товаров · ЛР 3",
-    "description": "Вариант № 17. Укажите адрес приложения без завершающего слеша в baseUrl. Запустите всю коллекцию в Collection Runner в заданном порядке. ID заполняются из ответов. Для каждого запуска создаются новые данные. Ошибки 4xx в отрицательных сценариях ожидаемы.",
+    "name": "Маркетплейс цифровых товаров · ЛР 4",
+    "description": "Вариант № 17. Укажите адрес приложения без завершающего слеша в baseUrl. Запустите всю коллекцию в Collection Runner в заданном порядке. ID заполняются из ответов. Для каждого запуска создаются новые данные. Ошибки 4xx в отрицательных сценариях ожидаемы. Ожидание выдачи прав ограничено 40 запросами с паузой 500 мс.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -1165,7 +1165,7 @@
       "name": "Доступ к файлам",
       "item": [
         {
-          "name": "Проверить список прав",
+          "name": "Дождаться выдачи прав",
           "request": {
             "method": "GET",
             "url": {
@@ -1196,7 +1196,12 @@
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
                   "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
                   "const list = pm.response.json();",
-                  "{",
+                  "const attempt = Number(pm.collectionVariables.get(\"pollCount\")) + 1;",
+                  "if (pm.response.code === 200 && list.length === 0 && attempt < 40) {",
+                  "    pm.collectionVariables.set(\"pollCount\", String(attempt));",
+                  "    pm.execution.setNextRequest(pm.info.requestName);",
+                  "    setTimeout(() => {}, 500);",
+                  "} else {",
                   "    pm.test(\"One access for the purchased product\", () => {",
                   "        const id = Number(pm.collectionVariables.get(\"productId\"));",
                   "        pm.expect(list.map(item => item.productId)).to.deep.equal([id]);",
