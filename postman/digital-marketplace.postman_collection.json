@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "Маркетплейс цифровых товаров · ЛР 4",
+    "name": "Маркетплейс цифровых товаров · ЛР 5. Реактивный каталог",
     "description": "Вариант № 17. Укажите адрес приложения без завершающего слеша в baseUrl. Запустите всю коллекцию в Collection Runner в заданном порядке. ID заполняются из ответов. Для каждого запуска создаются новые данные. Ошибки 4xx в отрицательных сценариях ожидаемы. Ожидание выдачи прав ограничено 40 запросами с паузой 500 мс.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
@@ -1247,6 +1247,87 @@
                   "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
                   "pm.test(\"Only purchased file returned\", () => {",
                   "    pm.expect(pm.response.json().map(f => f.fileUrl)).to.deep.equal([\"https://example.org/files/handbook.pdf\"]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Реактивный каталог",
+      "item": [
+        {
+          "name": "Получить обновлённую карточку",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/reactive/products/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reactive",
+                "products",
+                "{{productId}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
+                  "pm.test(\"Updated product\", () => pm.expect(pm.response.json().price).to.equal(501.75));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Получить каталог",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/reactive/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reactive",
+                "products"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); }",
+                  "pm.test(\"Catalog contains the product\", () => {",
+                  "    const id = Number(pm.collectionVariables.get(\"productId\"));",
+                  "    pm.expect(pm.response.json().map(item => item.id)).to.include(id);",
                   "});"
                 ]
               }
