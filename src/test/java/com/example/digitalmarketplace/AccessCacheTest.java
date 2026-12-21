@@ -29,7 +29,8 @@ class AccessCacheTest extends IntegrationTest {
         assertThat(purchases.access(customer)).isEmpty();
         assertThat(redis.getExpire(key)).isPositive();
         var receipt = purchases.buy(order);
-        assertThat(redis.hasKey(key)).isFalse();
+        org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(30))
+                .until(() -> !Boolean.TRUE.equals(redis.hasKey(key)));
         assertThat(purchases.access(customer)).extracting(AccessResponse::purchaseId).containsExactly(receipt.id());
         assertThat(purchases.access(customer)).extracting(AccessResponse::productId).containsExactly(order.productId());
     }

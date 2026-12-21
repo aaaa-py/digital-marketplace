@@ -9,7 +9,6 @@ import com.example.digitalmarketplace.exception.ApiException;
 import com.example.digitalmarketplace.repository.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
@@ -48,7 +47,6 @@ public class PurchaseService {
     }
 
     @Transactional
-    @CacheEvict(cacheNames = "access", key = "#request.customerId()")
     public PurchaseResponse buy(PurchaseRequest request) {
         Customer customer = requireCustomer(request.customerId());
         DigitalProduct product = catalog.lockProduct(request.productId());
@@ -56,7 +54,6 @@ public class PurchaseService {
             throw new ApiException(HttpStatus.CONFLICT, "Product already purchased");
         }
         Purchase purchase = purchases.save(new Purchase(customer, product));
-        accesses.save(new ProductAccess(purchase));
         outbox.enqueue(purchase, Type.ProductPurchased);
         return PurchaseResponse.from(purchase);
     }

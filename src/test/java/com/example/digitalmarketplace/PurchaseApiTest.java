@@ -54,6 +54,9 @@ class PurchaseApiTest extends IntegrationTest {
                 .andExpect(jsonPath("$.price").value(19.99));
         mvc.perform(get("/api/customers/{id}/purchases", customer)).andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value((int) purchase));
+        org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(30)).untilAsserted(() ->
+                mvc.perform(get("/api/customers/{id}/access", customer))
+                        .andExpect(jsonPath("$.length()").value(1)));
         mvc.perform(get("/api/customers/{id}/access", customer)).andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].purchaseId").value((int) purchase));
         mvc.perform(get(DOWNLOADS, customer, product)).andExpect(status().isOk())
@@ -115,6 +118,9 @@ class PurchaseApiTest extends IntegrationTest {
         assertThat(statuses).containsExactlyInAnyOrder(201, 409, 409, 409);
         mvc.perform(get("/api/customers/{id}/purchases", customer))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+        org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(30)).untilAsserted(() ->
+                mvc.perform(get("/api/customers/{id}/access", customer))
+                        .andExpect(jsonPath("$.length()").value(1)));
         mvc.perform(get("/api/customers/{id}/access", customer))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
     }

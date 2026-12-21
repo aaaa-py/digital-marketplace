@@ -36,6 +36,15 @@ public class EventOutbox {
                 row.getTimestamp("created_at").toInstant(), Type.valueOf(row.getString("event_type"))));
     }
 
+    public boolean matches(MarketplaceEvent event) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (SELECT 1 FROM event_outbox
+                  WHERE event_id = ? AND purchase_id = ? AND customer_id = ?
+                  AND product_id = ? AND event_type = ? AND created_at = ?)
+                """, Boolean.class, event.eventId(), event.purchaseId(), event.customerId(), event.productId(),
+                event.eventType().name(), java.sql.Timestamp.from(event.timestamp())));
+    }
+
     public void acknowledge(UUID id) {
         jdbc.update("UPDATE event_outbox SET published_at = now() WHERE event_id = ?", id);
     }
