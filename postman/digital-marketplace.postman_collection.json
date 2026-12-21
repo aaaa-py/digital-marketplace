@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "Маркетплейс цифровых товаров · ЛР 5. Реактивный каталог",
-    "description": "Вариант № 17. Укажите адрес приложения без завершающего слеша в baseUrl. Запустите всю коллекцию в Collection Runner в заданном порядке. ID заполняются из ответов. Для каждого запуска создаются новые данные. Ошибки 4xx в отрицательных сценариях ожидаемы. Ожидание выдачи прав ограничено 40 запросами с паузой 500 мс.",
+    "name": "Маркетплейс цифровых товаров · ЛР 5",
+    "description": "Вариант № 17. Укажите адрес приложения без завершающего слеша в baseUrl. Запустите всю коллекцию в Collection Runner в заданном порядке. ID заполняются из ответов. Для каждого запуска создаются новые данные. Ошибки 4xx в отрицательных сценариях ожидаемы. Ожидание выдачи прав ограничено 40 запросами с паузой 500 мс. По умолчанию пропускается подписка SSE. Для ручной проверки откройте её до покупки, установите listen=true и отправьте запрос. После проверки верните listen=false.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -33,6 +33,11 @@
     {
       "key": "pollCount",
       "value": "0",
+      "type": "string"
+    },
+    {
+      "key": "listen",
+      "value": "false",
       "type": "string"
     }
   ],
@@ -1329,6 +1334,97 @@
                   "    const id = Number(pm.collectionVariables.get(\"productId\"));",
                   "    pm.expect(pm.response.json().map(item => item.id)).to.include(id);",
                   "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Уведомления вручную",
+      "item": [
+        {
+          "name": "Подписаться на выдачу доступа",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/events/access?customerId={{customerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "events",
+                "access"
+              ],
+              "query": [
+                {
+                  "key": "customerId",
+                  "value": "{{customerId}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/event-stream"
+              }
+            ],
+            "description": "Откройте вкладку после создания покупателя и до покупки. Задайте listen=true, нажмите Send. Во второй вкладке купите книгу для этого покупателя. После получения события остановите поток и верните listen=false."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.collectionVariables.get(\"listen\") !== \"true\") {",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Подписаться на уведомления о покупке",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/events/purchases?customerId={{customerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "events",
+                "purchases"
+              ],
+              "query": [
+                {
+                  "key": "customerId",
+                  "value": "{{customerId}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/event-stream"
+              }
+            ],
+            "description": "Откройте вкладку после создания покупателя и до покупки. Задайте listen=true, нажмите Send. Во второй вкладке купите книгу для этого покупателя. После получения события остановите поток и верните listen=false."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.collectionVariables.get(\"listen\") !== \"true\") {",
+                  "    pm.execution.skipRequest();",
+                  "}"
                 ]
               }
             }
