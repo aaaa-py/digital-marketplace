@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "Маркетплейс цифровых товаров · ЛР 1",
+    "name": "Маркетплейс цифровых товаров · ЛР 2",
     "description": "Вариант № 17. Укажите адрес приложения без завершающего слеша в baseUrl. Запустите всю коллекцию в Collection Runner в заданном порядке. ID заполняются из ответов. Для каждого запуска создаются новые данные. Ошибки 4xx в отрицательных сценариях ожидаемы.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
@@ -266,6 +266,62 @@
           ]
         },
         {
+          "name": "Запретить повтор имени файла в пределах товара",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{productId}}/files",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{productId}}",
+                "files"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fileName\": \"handbook.pdf\",\n  \"fileType\": \"application/pdf\",\n  \"fileUrl\": \"https://example.org/files/duplicate.pdf\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "if (pm.response.code !== 409) { pm.execution.setNextRequest(null); }",
+                  "pm.test(\"Problem detail without private links\", () => {",
+                  "    const problem = pm.response.json();",
+                  "    pm.expect(problem.status).to.equal(pm.response.code);",
+                  "    pm.expect(problem.detail).to.be.a(\"string\");",
+                  "    pm.expect(problem.detail.length).to.be.above(0);",
+                  "    pm.expect(pm.response.text()).not.to.include(\"https://example.org/files/\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Проверить, что каталог скрывает ссылки",
           "request": {
             "method": "GET",
@@ -348,7 +404,14 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
-                  "if (pm.response.code !== 400) { pm.execution.setNextRequest(null); }"
+                  "if (pm.response.code !== 400) { pm.execution.setNextRequest(null); }",
+                  "pm.test(\"Problem detail without private links\", () => {",
+                  "    const problem = pm.response.json();",
+                  "    pm.expect(problem.status).to.equal(pm.response.code);",
+                  "    pm.expect(problem.detail).to.be.a(\"string\");",
+                  "    pm.expect(problem.detail.length).to.be.above(0);",
+                  "    pm.expect(pm.response.text()).not.to.include(\"https://example.org/files/\");",
+                  "});"
                 ]
               }
             }
@@ -401,6 +464,55 @@
                   "    pm.expect(id).to.be.a(\"number\").above(0);",
                   "    pm.collectionVariables.set(\"temporaryId\", String(id));",
                   "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Разрешить то же имя файла у другого товара",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{temporaryId}}/files",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{temporaryId}}",
+                "files"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fileName\": \"handbook.pdf\",\n  \"fileType\": \"application/pdf\",\n  \"fileUrl\": \"https://example.org/files/handbook.pdf\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) { pm.execution.setNextRequest(null); }"
                 ]
               }
             }
@@ -470,7 +582,14 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
-                  "if (pm.response.code !== 404) { pm.execution.setNextRequest(null); }"
+                  "if (pm.response.code !== 404) { pm.execution.setNextRequest(null); }",
+                  "pm.test(\"Problem detail without private links\", () => {",
+                  "    const problem = pm.response.json();",
+                  "    pm.expect(problem.status).to.equal(pm.response.code);",
+                  "    pm.expect(problem.detail).to.be.a(\"string\");",
+                  "    pm.expect(problem.detail.length).to.be.above(0);",
+                  "    pm.expect(pm.response.text()).not.to.include(\"https://example.org/files/\");",
+                  "});"
                 ]
               }
             }
@@ -522,7 +641,14 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
-                  "if (pm.response.code !== 400) { pm.execution.setNextRequest(null); }"
+                  "if (pm.response.code !== 400) { pm.execution.setNextRequest(null); }",
+                  "pm.test(\"Problem detail without private links\", () => {",
+                  "    const problem = pm.response.json();",
+                  "    pm.expect(problem.status).to.equal(pm.response.code);",
+                  "    pm.expect(problem.detail).to.be.a(\"string\");",
+                  "    pm.expect(problem.detail.length).to.be.above(0);",
+                  "    pm.expect(pm.response.text()).not.to.include(\"https://example.org/files/\");",
+                  "});"
                 ]
               }
             }
@@ -688,7 +814,68 @@
                 "exec": [
                   "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
                   "if (pm.response.code !== 403) { pm.execution.setNextRequest(null); }",
-                  "pm.test(\"No link on denial\", () => pm.expect(pm.response.text()).not.to.include(\"handbook.pdf\"));"
+                  "pm.test(\"No link on denial\", () => pm.expect(pm.response.text()).not.to.include(\"handbook.pdf\"));",
+                  "pm.test(\"Problem detail without private links\", () => {",
+                  "    const problem = pm.response.json();",
+                  "    pm.expect(problem.status).to.equal(pm.response.code);",
+                  "    pm.expect(problem.detail).to.be.a(\"string\");",
+                  "    pm.expect(problem.detail.length).to.be.above(0);",
+                  "    pm.expect(pm.response.text()).not.to.include(\"https://example.org/files/\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Отклонить цену в запросе покупки",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/purchases",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "purchases"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": {{customerId}},\n  \"productId\": {{productId}},\n  \"price\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "if (pm.response.code !== 400) { pm.execution.setNextRequest(null); }",
+                  "pm.test(\"Problem detail without private links\", () => {",
+                  "    const problem = pm.response.json();",
+                  "    pm.expect(problem.status).to.equal(pm.response.code);",
+                  "    pm.expect(problem.detail).to.be.a(\"string\");",
+                  "    pm.expect(problem.detail.length).to.be.above(0);",
+                  "    pm.expect(pm.response.text()).not.to.include(\"https://example.org/files/\");",
+                  "});"
                 ]
               }
             }
@@ -877,7 +1064,14 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
-                  "if (pm.response.code !== 409) { pm.execution.setNextRequest(null); }"
+                  "if (pm.response.code !== 409) { pm.execution.setNextRequest(null); }",
+                  "pm.test(\"Problem detail without private links\", () => {",
+                  "    const problem = pm.response.json();",
+                  "    pm.expect(problem.status).to.equal(pm.response.code);",
+                  "    pm.expect(problem.detail).to.be.a(\"string\");",
+                  "    pm.expect(problem.detail.length).to.be.above(0);",
+                  "    pm.expect(pm.response.text()).not.to.include(\"https://example.org/files/\");",
+                  "});"
                 ]
               }
             }
@@ -952,7 +1146,14 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
-                  "if (pm.response.code !== 409) { pm.execution.setNextRequest(null); }"
+                  "if (pm.response.code !== 409) { pm.execution.setNextRequest(null); }",
+                  "pm.test(\"Problem detail without private links\", () => {",
+                  "    const problem = pm.response.json();",
+                  "    pm.expect(problem.status).to.equal(pm.response.code);",
+                  "    pm.expect(problem.detail).to.be.a(\"string\");",
+                  "    pm.expect(problem.detail.length).to.be.above(0);",
+                  "    pm.expect(pm.response.text()).not.to.include(\"https://example.org/files/\");",
+                  "});"
                 ]
               }
             }
