@@ -3,16 +3,12 @@ package com.example.digitalmarketplace;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest(properties = "marketplace.demo=false")
-@AutoConfigureMockMvc
-class CatalogApiTest {
+class CatalogApiTest extends IntegrationTest {
     private static final String PRODUCT = """
             {"name":"Sketch","description":"Icon pack","price":120,"version":"2.0","category":"Design"}
             """;
@@ -35,6 +31,8 @@ class CatalogApiTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.price").value(199.50));
         mvc.perform(post(path + "/files").contentType(APPLICATION_JSON).content(FILE))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.fileUrl").doesNotExist());
+        mvc.perform(post(path + "/files").contentType(APPLICATION_JSON).content(FILE))
+                .andExpect(status().isConflict());
         mvc.perform(get(path + "/files")).andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].fileName").value("icons.zip"))
                 .andExpect(jsonPath("$[0].fileUrl").doesNotExist());

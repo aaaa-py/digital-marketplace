@@ -53,11 +53,12 @@ public class PurchaseService {
         }
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public PurchaseResponse buy(PurchaseRequest request) {
-        // The catalog uses this same lock for price changes and product deletion.
+        // Serialize the in-memory purchases while PostgreSQL protects the product row.
         synchronized (catalog) {
             Customer customer = requireCustomer(request.customerId());
-            DigitalProduct product = catalog.require(request.productId());
+            DigitalProduct product = catalog.lockProduct(request.productId());
             if (purchases.existsByCustomerIdAndProductId(customer.id(), product.id())) {
                 throw new ApiException(HttpStatus.CONFLICT, "Product already purchased");
             }
